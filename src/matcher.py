@@ -99,6 +99,8 @@ def match_listing(
     a_row: dict[str, Any],
     b_rows: list[dict[str, Any]],
     match_threshold: float = 0.65,
+    review_threshold: float = 0.45,
+    ambiguity_margin: float = 0.08,
 ) -> MatchResult:
     brand_a = _pick_field(a_row, ("brand", "brand_name"))
     name_a = _pick_field(a_row, ("name", "title", "product_name"))
@@ -133,12 +135,24 @@ def match_listing(
 
     candidates.sort(key=lambda item: item[0], reverse=True)
     best_score, best_qty_ok, best_extra_tier, best_id = candidates[0]
+    second_score = candidates[1][0] if len(candidates) > 1 else 0.0
 
-    if best_score < 0.45:
+    if best_score < review_threshold:
         return MatchResult(b_id="", status="NO_MATCH", score=best_score, qty_compatible=best_qty_ok)
 
+    is_ambiguous = (
+        len(candidates) > 1
+        and (best_score - second_score) < ambiguity_margin
+        and second_score >= review_threshold
+    )
     both_missing_qty = not (has_known_quantity(a_attr) and has_known_quantity(b_attr))
-    if best_score >= match_threshold and best_qty_ok and not best_extra_tier and not both_missing_qty:
+
+    if (
+        best_score >= match_threshold
+        and best_qty_ok
+        and not best_extra_tier
+        and not is_ambiguous
+        and not both_missing_qty):
         return MatchResult(b_id=best_id, status="MATCH", score=best_score, qty_compatible=True)
 
     return MatchResult(b_id=best_id, status="REVIEW", score=best_score, qty_compatible=best_qty_ok)
