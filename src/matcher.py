@@ -22,6 +22,15 @@ CONFLICT_GROUPS: tuple[tuple[frozenset[str], frozenset[str]], ...] = (
     (frozenset({"brown"}), frozenset({"white", "polished"})),
 )
 
+EXCLUSIVE_FAMILIES: tuple[frozenset[str], ...] = (
+    frozenset({"mint", "herbal"}),
+    frozenset({"masala", "onion", "salted"}),
+    frozenset({"moong", "toor", "tur"}),
+    frozenset({"basmati", "sona"}),
+    frozenset({"lemon", "lime"}),
+    frozenset({"fruit", "nut"}),
+)
+
 
 @dataclass(frozen=True)
 class MatchResult:
@@ -120,7 +129,7 @@ def match_listing(
         b_tokens = tokenize(norm_b)
         b_attr = extract_attributes(title_b)
 
-        if has_variant_conflict(a_attr, b_attr):
+        if has_token_variant_conflict(a_attr, a_tokens, b_attr, b_tokens):
             continue
         if a_attr.pack_count != b_attr.pack_count:
             continue
@@ -156,3 +165,31 @@ def match_listing(
         return MatchResult(b_id=best_id, status="MATCH", score=best_score, qty_compatible=True)
 
     return MatchResult(b_id=best_id, status="REVIEW", score=best_score, qty_compatible=best_qty_ok)
+
+
+def _token_variant_tags(tokens: set[str]) -> set[str]:
+    tags: set[str] = set()
+    for left, right in CONFLICT_GROUPS:
+        if tokens & left:
+            tags.update(left)
+        if tokens & right:
+            tags.update(right)
+    return tags
+
+
+
+
+def has_token_variant_conflict(
+    a_attr: ProductAttributes,
+    a_tokens: set[str],
+    b_attr: ProductAttributes,
+    b_tokens: set[str],
+) -> bool:
+    if has_variant_conflict(a_attr, b_attr):
+        return True
+    for family in EXCLUSIVE_FAMILIES:
+        a_hits = a_tokens & family
+        b_hits = b_tokens & family
+        if a_hits and b_hits and a_hits != b_hits:
+            return True
+    return False
