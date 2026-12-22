@@ -2,7 +2,7 @@
 import pandas as pd
 import pytest
 
-from src.io import (
+from src.csv_io import (
     InputValidationError,
     validate_store_a,
     validate_store_b,

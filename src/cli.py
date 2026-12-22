@@ -7,7 +7,7 @@ from typing import Any
 
 import pandas as pd
 
-from io import InputValidationError, load_and_validate
+from csv_io import InputValidationError, load_and_validate
 from matcher import match_listing
 from pricing import compute_cheaper
 
