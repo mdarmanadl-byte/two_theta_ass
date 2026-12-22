@@ -40,10 +40,11 @@ def test_cli_end_to_end_outputs(tmp_path: Path):
     unmatched = pd.read_csv(out_dir / "unmatched.csv")
     review = pd.read_csv(out_dir / "review.csv")
 
-    assert set(matched["a_id"]) == {"A1"}
-    assert matched.loc[0, "cheaper"] == "A"
-    assert "A3" in set(unmatched["a_id"])
-    assert len(matched) + len(review) + len(unmatched) == 3
+    assert set(matched["a_id"]) == {"A1", "A2"}
+    assert matched.loc[matched["a_id"] == "A1", "cheaper"].iloc[0] == "A"
+    assert pd.isna(matched.loc[matched["a_id"] == "A2", "cheaper"].iloc[0])
+    assert set(unmatched["a_id"]) == {"A3"}
+    assert len(review) == 0
 
 
 def test_cli_validation_error_exit_code(tmp_path: Path):
